@@ -89,6 +89,25 @@
   .addl { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 18px 14px; }
   .addl ul { margin: 0; padding-left: 20px; font-size: 14px; }
   .addl li { margin: 4px 0; }
+
+  /* sections 4 & 5: HTTP evolution, TLS */
+  .tag.add { color: #56d4dd; background: #0b3236; }
+  .tag.fix { color: #ff7b72; background: #48191a; }
+  #http table.ver { min-width: 1250px; }
+  #http table.ver td:nth-child(2) { width: 150px; }
+  #http table.ver td:nth-child(3) { width: 140px; }
+  #http table.ver td:nth-child(4) { width: 46%; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 14px; margin-top: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; font-size: 14px; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card h3 { margin: 0 0 8px; font-size: 15px; }
+  .card h4 { margin: 12px 0 4px; font-size: 14px; color: var(--app); }
+  .card ul, .card ol { margin: 0; padding-left: 20px; }
+  .card li { margin: 4px 0; }
+  .card .table-wrap { margin-top: 6px; }
+  .card table { font-size: 13px; }
+  .card thead th { white-space: normal; }
+  pre { background: var(--code-bg); border-radius: 6px; padding: 8px 10px; font-size: 12px; overflow-x: auto; margin: 8px 0; line-height: 1.35; }
 </style>
 </head>
 <body>
@@ -101,6 +120,8 @@
     <a href="#matrix">1. Compatibility matrix</a>
     <a href="#definitions">2. Definitions &amp; real-world use</a>
     <a href="#additional">3. Additional info</a>
+    <a href="#http">4. HTTP evolution</a>
+    <a href="#tls">5. TLS functioning</a>
   </nav>
 </header>
 
@@ -783,6 +804,339 @@
       <li><b>SOAP over JMS:</b> a W3C Recommendation (2012) binds SOAP to the Java Message Service. JMS is a Java API, not a wire protocol; the actual broker protocol underneath varies.</li>
       <li><b>MQTT-SN</b> (MQTT for Sensor Networks) is a separate variant designed for non-TCP networks such as UDP. It is not the same protocol as MQTT.</li>
     </ul>
+  </div>
+</section>
+
+<!-- ============================ 4. HTTP EVOLUTION ============================ -->
+<section id="http">
+  <h2>4. HTTP evolution</h2>
+  <div class="legend">
+    Compressed from your notes. <span class="tag add">added</span> = not in your notes &nbsp;·&nbsp; <span class="tag fix">corrected</span> = your note adjusted for accuracy.
+  </div>
+
+  <div class="table-wrap">
+  <table class="ver">
+    <thead>
+      <tr>
+        <th>Version</th>
+        <th>Year / spec</th>
+        <th>Transport</th>
+        <th>What it introduced</th>
+        <th>Limitations (fixed by the next version)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">HTTP/0.9</th>
+        <td>1991</td>
+        <td>TCP</td>
+        <td><ul>
+          <li>A one-line request: <code>GET /page</code></li>
+          <li>The response is raw HTML only, and the connection closes after it</li>
+        </ul></td>
+        <td><ul>
+          <li>Only GET, only HTML</li>
+          <li>No headers, no status codes</li>
+        </ul></td>
+      </tr>
+      <tr>
+        <th scope="row">HTTP/1.0</th>
+        <td>1996, RFC 1945</td>
+        <td>TCP</td>
+        <td><ul>
+          <li>Headers on requests and responses; status codes</li>
+          <li>Methods beyond GET: POST, HEAD</li>
+          <li><code>Content-Type</code>, so responses can be more than HTML (images, files)</li>
+          <li><span class="tag fix">corrected</span> Basic caching already existed here: <code>Expires</code>, and <code>Last-Modified</code> + <code>If-Modified-Since</code></li>
+        </ul></td>
+        <td><ul>
+          <li>A new TCP connection for every request-response (<code>Connection: keep-alive</code> was only a non-standard extension)</li>
+          <li>So every request paid a TCP handshake plus TCP slow start</li>
+        </ul></td>
+      </tr>
+      <tr>
+        <th scope="row">HTTP/1.1</th>
+        <td>1997 (RFC 2068) → 1999 (RFC 2616); today RFC 9112</td>
+        <td>TCP</td>
+        <td><ul>
+          <li><b>Persistent connections</b> by default: the connection stays open until <code>Connection: close</code>, so there is no handshake per request</li>
+          <li><b>Pipelining</b> <span class="tag fix">corrected</span>: send several requests <i>without waiting</i> for each response. Responses must come back in the same order. (Reusing a connection one request at a time is just persistence.)</li>
+          <li><b>Chunked transfer encoding</b>: the body is streamed in pieces (see the card below)</li>
+          <li><b>Caching</b>: <code>Cache-Control</code> and <code>ETag</code>. Conditional requests with <code>If-None-Match</code> (by ETag) alongside <code>If-Modified-Since</code> (by date) get <code>304 Not Modified</code> if nothing changed</li>
+          <li><span class="tag add">added</span> A mandatory <code>Host</code> header, so many domains can share one IP (virtual hosting)</li>
+          <li><span class="tag add">added</span> Standardized PUT, DELETE, OPTIONS, TRACE, CONNECT</li>
+          <li><span class="tag add">added</span> Range requests (<code>Range</code> → <code>206 Partial Content</code>) for resumable downloads and video seeking</li>
+        </ul></td>
+        <td><ul>
+          <li><b>HTTP-level head-of-line blocking</b>: one connection serves one response at a time, and pipelined responses must stay in order, so a slow response blocks the ones behind it</li>
+          <li>Pipelining: Chrome and Firefox shipped it disabled and later removed it, so it was rarely used</li>
+          <li>Browsers open <b>~6 TCP connections per host</b> <span class="tag fix">corrected</span> (a browser default, not in the spec). The workaround was <b>domain sharding</b> (assets spread over subdomains), and each extra connection costs a handshake, memory, and its own TCP slow start</li>
+          <li>Workarounds to make fewer requests: image <b>spriting</b>, <b>bundling</b> JS/CSS, inlining</li>
+          <li><span class="tag add">added</span> Headers are uncompressed plain text, repeated on every request (cookies, user-agent…)</li>
+        </ul></td>
+      </tr>
+      <tr>
+        <th scope="row">HTTP/2</th>
+        <td>2015 (RFC 7540); today RFC 9113 (2022)</td>
+        <td>TCP<p class="note">Browsers require TLS; negotiated with ALPN <code>h2</code></p></td>
+        <td><ul>
+          <li><b>Binary framing layer</b>: messages are split into frames. HEADERS frames carry metadata and DATA frames carry the payload, alongside control frames (SETTINGS, WINDOW_UPDATE, RST_STREAM…). Every frame carries a stream ID. More compact and less error-prone to parse than text.</li>
+          <li><b>Multiplexing</b>: frames from many streams interleave on <b>one TCP connection per origin</b>, which removes HTTP-level HOL blocking</li>
+          <li><b>Same semantics as HTTP/1.1</b> (methods, status codes, headers, URLs), so applications don't change; only the wire format does</li>
+          <li><b>HPACK</b> header compression (see the card below)</li>
+          <li><b>Stream prioritization</b> <span class="tag fix">corrected</span>: the original RFC 7540 priority tree is deprecated in RFC 9113. Its replacement is Extensible Priorities (RFC 9218): a <code>Priority</code> header with an urgency value, also used by HTTP/3</li>
+          <li><b>Server push</b> (<code>PUSH_PROMISE</code>) <span class="tag fix">corrected</span>: Chrome disabled it in 2022 (v106), so it's effectively dead. The replacement is <code>103 Early Hints</code></li>
+          <li><span class="tag add">added</span> Flow control per stream and per connection (<code>WINDOW_UPDATE</code>)</li>
+          <li><span class="tag add">added</span> The HTTP/1.1 workarounds (sharding, spriting, bundling) become unnecessary, and sharding actually hurts</li>
+        </ul></td>
+        <td><ul>
+          <li><b>TCP-level head-of-line blocking</b>: TCP delivers bytes strictly in order, so one lost packet stalls <i>every</i> stream until it is retransmitted. This is worse on lossy or high-latency (mobile) networks</li>
+          <li>Setup cost: the TCP handshake (1 RTT) plus TLS (1–2 RTT) before the first request</li>
+          <li><span class="tag add">added</span> The connection breaks when the client's IP changes (Wi-Fi → mobile data), because a TCP connection is tied to IP + port</li>
+        </ul></td>
+      </tr>
+      <tr>
+        <th scope="row">HTTP/3</th>
+        <td>2022, RFC 9114 (QUIC: RFC 9000, 2021)</td>
+        <td>QUIC over UDP</td>
+        <td><ul>
+          <li><b>Independent streams</b>: a lost packet only delays its own stream, so there is no TCP-level HOL blocking. Multiplexing over one connection, as in HTTP/2</li>
+          <li><b>Lower latency</b>: the transport and TLS 1.3 handshakes are combined, giving <b>1 RTT</b> for a new connection and <b>0-RTT</b> on resumption (see the card below)</li>
+          <li><b>Encryption by default</b>: TLS 1.3 is built into QUIC, and even packet numbers are encrypted (header protection)</li>
+          <li><b>Better loss handling</b>: QUIC does its own loss detection and congestion control (RFC 9002), usually in user space rather than the OS kernel. Packet numbers are never reused, so retransmissions aren't ambiguous</li>
+          <li><b>QUIC tracks connection state</b> (encryption keys, congestion state) <span class="tag fix">clarified</span> by a <b>Connection ID</b>, not by IP/port. That enables <b>connection migration</b>: moving from Wi-Fi to mobile data keeps the same connection</li>
+          <li><span class="tag add">added</span> <b>QPACK</b> (RFC 9204) replaces HPACK, because HPACK assumes in-order delivery</li>
+          <li><span class="tag add">added</span> <b>Discovery</b>: the server advertises <code>Alt-Svc: h3=":443"</code> (or a DNS HTTPS record). A first visit usually goes over HTTP/2, then the browser switches</li>
+        </ul></td>
+        <td><ul>
+          <li>Some networks and firewalls block or throttle UDP, so clients fall back to HTTP/2</li>
+          <li>Higher CPU cost: per-packet encryption, done in user space</li>
+          <li>0-RTT data can be replayed by an attacker, so it is only safe for idempotent requests (e.g. GET)</li>
+        </ul></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Chunked transfer encoding (HTTP/1.1)</h3>
+      <ul>
+        <li>Header <code>Transfer-Encoding: chunked</code> replaces <code>Content-Length</code></li>
+        <li>Each chunk = its size in <b>hex</b>, CRLF, the data, CRLF. A <b>zero-size chunk</b> ends the body (optionally followed by trailer headers)</li>
+        <li><b>Why:</b> the server can start sending before it knows the total size, e.g. dynamic pages, large exports, streamed output</li>
+        <li><b>HTTP/2 and HTTP/3 don't use it</b>: their DATA frames do the same job</li>
+      </ul>
+<pre>HTTP/1.1 200 OK
+Transfer-Encoding: chunked
+
+5\r\n
+Hello\r\n
+7\r\n
+, world\r\n
+0\r\n
+\r\n</pre>
+    </div>
+
+    <div class="card">
+      <h3>Two kinds of head-of-line (HOL) blocking</h3>
+      <ul>
+        <li><b>HTTP-level (HTTP/1.1):</b> responses on a connection come back one after another, in order, so a slow response blocks the ones behind it. <b>Fixed by HTTP/2 multiplexing.</b></li>
+        <li><b>TCP-level (HTTP/2):</b> TCP hands bytes to the application strictly in order, so one lost packet holds back all streams on the connection. <b>Fixed by QUIC's independent streams (HTTP/3).</b></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Header compression: HPACK and QPACK</h3>
+      <ul>
+        <li><b>HTTP/1.x:</b> gzip compresses only the body; headers are plain text, repeated on every request</li>
+        <li><b>HPACK (HTTP/2, RFC 7541):</b>
+          <ul>
+            <li>a <b>static table</b> of 61 common header fields, plus a <b>dynamic table</b> of headers already sent on this connection</li>
+            <li>a header that is already in a table is sent as a small <b>index number</b></li>
+            <li><span class="tag fix">corrected</span> any value not yet in a table (not only <code>:path</code>) is sent as a <b>Huffman-encoded literal</b>, and it can be added to the dynamic table for next time</li>
+          </ul></li>
+        <li><b>Why not gzip the headers?</b> Compressing secrets together with attacker-controlled data leaked cookies (the CRIME attack, 2012). HPACK was designed to avoid this.</li>
+        <li><b>QPACK (HTTP/3):</b> the same idea, adapted to QUIC streams that can arrive out of order</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Round trips before the first request (and 0-RTT)</h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Setup</th><th>RTTs before the request goes out</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">HTTP/1.1 or 2 + TLS 1.2</th><td>3 (TCP 1 + TLS 2)</td></tr>
+          <tr><th scope="row">HTTP/1.1 or 2 + TLS 1.3</th><td>2 (TCP 1 + TLS 1)</td></tr>
+          <tr><th scope="row">HTTP/3, new connection</th><td>1 (QUIC + TLS 1.3 together)</td></tr>
+          <tr><th scope="row">HTTP/3, resumed (0-RTT)</th><td>0: the request goes out in the first flight</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p style="margin-top:8px"><b>0-RTT explained:</b> on an earlier connection, the server gave the client a resumption ticket (a pre-shared key). Next time, the client encrypts its first request with keys derived from that ticket and sends it <i>together with</i> the handshake, so there's no waiting. The catch: an attacker can replay that first flight, so servers accept only idempotent requests as 0-RTT data.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 5. TLS FUNCTIONING ============================ -->
+<section id="tls">
+  <h2>5. TLS functioning</h2>
+  <div class="legend">
+    Compressed from your notes. <span class="tag add">added</span> = not in your notes &nbsp;·&nbsp; <span class="tag fix">corrected</span> = your note adjusted for accuracy.
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>SSL vs TLS, and where TLS sits</h3>
+      <ul>
+        <li><b>SSL</b> (Secure Sockets Layer): Netscape's original protocol for securing client-server traffic. All versions are now forbidden because they are vulnerable.</li>
+        <li><b>TLS</b> (Transport Layer Security): the IETF successor. It gives encrypted, authenticated, tamper-proof communication. TLS 1.0 was based on SSL 3.0.</li>
+        <li>An “SSL certificate” is really a <b>TLS (X.509) certificate</b>; the old name stuck.</li>
+        <li><span class="tag add">added</span> <b>Where it sits:</b> between the application protocol (HTTP, SMTP, MQTT, Kafka…) and TCP. HTTPS = HTTP + TLS. Despite its name, TLS is not a transport protocol. In QUIC, TLS 1.3 is built into the transport.</li>
+        <li><b>Order of setup:</b> TCP 3-way handshake (1 RTT) → TLS handshake (TLS 1.2: 2 RTT, TLS 1.3: 1 RTT) → encrypted data (HTTPS)</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>Versions and status <span class="tag fix">corrected</span></h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Version</th><th>Year</th><th>Status today</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">SSL 2.0</th><td>1995</td><td>Prohibited (RFC 6176, 2011)</td></tr>
+          <tr><th scope="row">SSL 3.0</th><td>1996</td><td>Deprecated (RFC 7568, 2015), after the POODLE attack (2014)</td></tr>
+          <tr><th scope="row">TLS 1.0</th><td>1999</td><td>Deprecated (RFC 8996, 2021)</td></tr>
+          <tr><th scope="row">TLS 1.1</th><td>2006</td><td>Deprecated (RFC 8996, 2021)</td></tr>
+          <tr><th scope="row">TLS 1.2</th><td>2008</td><td><b>In use</b>: 2-RTT handshake</td></tr>
+          <tr><th scope="row">TLS 1.3</th><td>2018</td><td><b>In use, preferred</b>: 1-RTT handshake, 0-RTT resumption</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note" style="margin-top:6px">Corrections to your SSL/TLS table: (1) only TLS 1.2 and 1.3 are acceptable today, not “TLS 1.0 → 1.3”; (2) the faster handshake is a TLS 1.3 gain, since SSL 3.0 through TLS 1.2 all take 2 RTT; (3) SSL 1.0 was never released.</p>
+    </div>
+
+    <div class="card">
+      <h3>The three properties TLS guarantees</h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Property</th><th>Guarantees</th><th>How</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Encryption</th><td>Only the two endpoints can read the data</td><td>A symmetric cipher (AES-GCM, ChaCha20-Poly1305) using session keys from the handshake</td></tr>
+          <tr><th scope="row">Authentication</th><td>You're talking to the real server (and, optionally, the real client)</td><td>An X.509 certificate signed by a trusted CA, <i>plus</i> proof of the private key (CertificateVerify). This prevents man-in-the-middle attacks.</td></tr>
+          <tr><th scope="row">Integrity</th><td>Data can't be altered without detection</td><td>TLS ≤ 1.2: HMAC or AEAD. TLS 1.3: <b>AEAD only</b>, which encrypts and checks integrity in one step.</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="card wide">
+      <h3>Handshake flow: Spring Boot app (client) → Temenos server, TLS 1.3</h3>
+      <ol>
+        <li><b>TCP handshake:</b> SYN → SYN-ACK → ACK (1 RTT).</li>
+        <li><b>ClientHello:</b> supported TLS versions, cipher suites, client random. <span class="tag add">added</span> In TLS 1.3 it also carries <code>key_share</code> (the client's <i>ephemeral</i> ECDHE public key), <b>SNI</b> (the hostname) and <b>ALPN</b> (e.g. <code>h2</code>, <code>http/1.1</code>).</li>
+        <li><b>ServerHello:</b> the chosen version and cipher suite, the server random, and the server's <code>key_share</code>. Both sides now compute the <b>same ECDHE shared secret</b> and derive the session keys from it. <b>The keys themselves never travel over the network.</b></li>
+        <li><b>Certificate</b> <span class="tag fix">corrected</span>: a separate message, not part of ServerHello, and encrypted in TLS 1.3. It holds the server certificate plus the intermediate CA certificates.</li>
+        <li><b>CertificateVerify</b> <span class="tag add">added</span>: the server signs the handshake transcript with its <b>private key</b>, proving it owns the certificate. A copied certificate alone is useless.</li>
+        <li><b>Server Finished:</b> a MAC over the whole handshake, so any tampering with earlier messages is detected.</li>
+        <li><b>Client verifies</b> the certificate chain against its truststore (see Certificates &amp; trust below), checks CertificateVerify and Finished, then sends its own <b>Finished</b>. The TLS 1.3 handshake is done in <b>1 RTT</b>.</li>
+        <li><b>Encrypted data:</b> HTTP requests and responses are encrypted with the <b>symmetric session keys</b>.</li>
+      </ol>
+      <p style="margin-top:8px"><b>Why two kinds of crypto:</b> asymmetric crypto (ECDHE, RSA/ECDSA signatures) is slow, so it is used only in the handshake, to agree on keys and prove identity. Symmetric crypto (AES) is fast, so it is used for all the data.</p>
+
+      <h4>TLS 1.2 vs TLS 1.3 <span class="tag add">added</span></h4>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aspect</th><th>TLS 1.2</th><th>TLS 1.3</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Full handshake</th><td>2 RTT (the key exchange happens in a second round trip: ServerKeyExchange / ClientKeyExchange)</td><td>1 RTT (key shares are sent in the Hello messages)</td></tr>
+          <tr><th scope="row">Resumption</th><td>1 RTT (session ID or ticket)</td><td>1 RTT, or 0-RTT data (replayable, so idempotent requests only)</td></tr>
+          <tr><th scope="row">Key exchange</th><td>RSA <i>or</i> (EC)DHE</td><td>(EC)DHE only, so full handshakes always have forward secrecy</td></tr>
+          <tr><th scope="row">Certificate on the wire</th><td>Plaintext</td><td>Encrypted</td></tr>
+          <tr><th scope="row">Removed in 1.3</th><td>—</td><td>RSA key exchange, static DH, CBC-mode and RC4 ciphers, compression, renegotiation</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p style="margin-top:8px"><b>Forward secrecy</b> <span class="tag add">added</span>: ECDHE keys are ephemeral (new for every connection). So if the server's private key leaks later, recorded past traffic still can't be decrypted. With TLS 1.2 RSA key exchange it could be, because the client encrypted the pre-master secret with the server's long-term RSA key.</p>
+    </div>
+
+    <div class="card wide">
+      <h3>Certificates &amp; trust</h3>
+      <ul>
+        <li><b>Chain of trust</b> <span class="tag add">added</span>: Leaf (server) certificate ← signed by an <b>Intermediate CA</b> ← signed by a <b>Root CA</b>. The server sends the leaf plus the intermediates. Root CAs are already in the client's trust store (OS, browser, JDK <code>cacerts</code>). A missing intermediate is a common cause of verification failures.</li>
+        <li><b>What the client checks</b> <span class="tag add">added</span>: the signatures chain up to a trusted root · the hostname matches the certificate's <b>SAN</b> (Subject Alternative Name) · the certificate hasn't expired · it isn't revoked (CRL / OCSP).</li>
+      </ul>
+
+      <h4>Self-signed vs public CA vs private CA</h4>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aspect</th><th>Self-signed</th><th>Public CA</th><th>Private / internal CA <span class="tag add">added</span></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Issuer</th><td>Signed with its own key</td><td>A trusted public CA (e.g. DigiCert, Let's Encrypt, Google Trust Services)</td><td>The organization's own CA</td></tr>
+          <tr><th scope="row">Trust</th><td>Not trusted by default</td><td>Trusted by browsers and OSes worldwide</td><td>Trusted by every client that has imported the org's root CA</td></tr>
+          <tr><th scope="row">Usage</th><td>Local and test environments</td><td>Public production systems</td><td>Internal services, bank and partner integrations</td></tr>
+          <tr><th scope="row">Setup</th><td>Import <i>each</i> certificate into the truststore</td><td>Nothing: root CAs are pre-installed</td><td>Import the root CA <i>once</i>; it covers every certificate it issues</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note" style="margin-top:6px">From your notes: if Temenos uses a private or self-signed certificate, import it (or its CA) into your application's truststore.</p>
+
+      <h4>Java keystore vs truststore <span class="tag add">added</span></h4>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aspect</th><th>Keystore</th><th>Truststore</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Holds</th><td>Your <b>private key</b> + your certificate</td><td>Certificates of the CAs or peers you <b>trust</b></td></tr>
+          <tr><th scope="row">Used to</th><td>Prove <i>your</i> identity</td><td>Verify the <i>other side's</i> identity</td></tr>
+          <tr><th scope="row">Needed by</th><td>The server always; the client only for mTLS</td><td>The client always; the server only for mTLS</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <ul style="margin-top:8px">
+        <li>The JDK's default truststore is <code>$JAVA_HOME/lib/security/cacerts</code>. The default keystore type has been PKCS12 since JDK 9 (before that, JKS).</li>
+        <li>Classic error: <code>PKIX path building failed … unable to find valid certification path to requested target</code>. It means the server's CA (or self-signed certificate) isn't in your truststore. Fix it by importing that certificate with <code>keytool -importcert</code> into the truststore your app uses.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>mTLS (mutual TLS)</h3>
+      <ul>
+        <li>In normal TLS only the server proves its identity. In mTLS <b>both sides authenticate</b> with their own certificates.</li>
+        <li><span class="tag add">added</span> <b>Extra handshake messages:</b> the server sends <code>CertificateRequest</code>, and the client answers with its own <code>Certificate</code> + <code>CertificateVerify</code>.</li>
+        <li><span class="tag add">added</span> <b>Each side needs</b> a keystore (its own certificate + key) and a truststore (the other side's CA).</li>
+        <li><span class="tag add">added</span> <b>Spring Boot server side:</b> <code>server.ssl.client-auth=need</code> (<code>want</code> makes it optional).</li>
+        <li><b>Used in:</b> API-to-API calls (e.g. Spring Boot ↔ Temenos), banking and partner APIs, microservices inside secure networks, service meshes (Istio sidecars use mTLS between services), IoT devices (AWS IoT Core authenticates MQTT clients with X.509 certificates).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3>TLS in mobile apps &amp; certificate pinning</h3>
+      <ul>
+        <li>Mobile apps call backends over HTTPS. Certificates are verified against the <b>OS trust store</b>.</li>
+        <li><b>Certificate pinning:</b> the app ships the expected server <b>public key</b> (SPKI hash) or certificate fingerprint, and rejects anything else, even a certificate signed by a trusted CA. This blocks man-in-the-middle attacks using a rogue or user-installed CA.</li>
+        <li><span class="tag add">added</span> <b>Risk:</b> when the server's certificate or key rotates, a pinned app breaks. Pin the public key rather than the certificate, ship a backup pin, and plan rotations around app releases.</li>
+      </ul>
+    </div>
+
+    <div class="card wide">
+      <h3>Other handshake features worth knowing <span class="tag add">added</span></h3>
+      <ul>
+        <li><b>SNI (Server Name Indication):</b> the client puts the hostname in ClientHello, so one IP can host many HTTPS sites, each with its own certificate. It is sent in plaintext.</li>
+        <li><b>ALPN:</b> client and server agree on the application protocol inside the handshake (<code>h2</code>, <code>http/1.1</code>; <code>h3</code> inside QUIC). This is how HTTP/2 gets negotiated without extra round trips.</li>
+        <li><b>Session resumption:</b> the server gives the client a session ticket (a pre-shared key), and the next connection skips the certificate exchange. TLS 1.3 can also send 0-RTT data, which is replayable, so it suits idempotent requests only.</li>
+        <li><b>Cipher suite names:</b>
+          <ul>
+            <li>TLS 1.2: <code>TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256</code> = key exchange (ECDHE) + authentication (RSA) + cipher (AES-128-GCM) + hash (SHA-256)</li>
+            <li>TLS 1.3: only cipher + hash, e.g. <code>TLS_AES_128_GCM_SHA256</code> (just 5 suites). Key exchange and signature algorithm are negotiated separately.</li>
+          </ul></li>
+        <li><b>TLS termination:</b> where the traffic gets decrypted.
+          <ul>
+            <li><b>Terminate</b> at the load balancer or API gateway: the backend gets plain HTTP</li>
+            <li><b>Passthrough:</b> the load balancer forwards the encrypted bytes, and the backend terminates</li>
+            <li><b>Re-encrypt:</b> the load balancer decrypts and inspects, then opens new TLS to the backend</li>
+          </ul></li>
+      </ul>
+    </div>
   </div>
 </section>
 
