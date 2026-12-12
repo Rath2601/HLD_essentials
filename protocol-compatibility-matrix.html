@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol Compatibility Matrix</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --text: #e6edf3;
+    --muted: #9198a1;
+    --border: #3d444d;
+    --bg: #0d1117;
+    --surface: #151b23;
+    --group: #212830;
+    --code-bg: #262c36;
+    --head: #010409;
+    --link: #4493f8;
+    --app: #79c0ff;   --app-bg: #0c2d4f;
+    --api: #ffa657;   --api-bg: #3d2410;
+    --gql: #d2a8ff;   --gql-bg: #2e1a4a;
+    --mech: #7ee787;  --mech-bg: #12361d;
+    --tr: #ff9bb3;    --tr-bg: #4a1626;
+    --pat: #c9d1d9;   --pat-bg: #2a3038;
+    --fmt: #e3b341;   --fmt-bg: #3a2e07;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 28px 14px; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .sub { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  nav a { margin-right: 18px; font-size: 14px; color: var(--link); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  main { padding: 20px 28px 60px; }
+  section { margin-bottom: 40px; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p { margin: 0 0 8px; }
+
+  .box { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--link); border-radius: 6px; padding: 14px 18px; }
+  .box ul { margin: 0; padding-left: 20px; }
+  .box li { margin: 4px 0; font-size: 14px; }
+
+  .legend { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
+  .legend span.tag { margin-right: 4px; }
+
+  .table-wrap { overflow: auto; max-height: 88vh; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+  table { border-collapse: separate; border-spacing: 0; font-size: 13px; width: 100%; }
+  #matrix table { min-width: 1750px; }
+  #definitions table { min-width: 1100px; }
+  th, td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 8px 10px; vertical-align: top; text-align: left; }
+  thead th { position: sticky; top: 0; z-index: 3; background: var(--head); color: var(--text); font-weight: 600; white-space: nowrap; }
+  tbody th[scope="row"] { position: sticky; left: 0; z-index: 2; background: var(--surface); font-weight: 700; white-space: nowrap; min-width: 120px; }
+  thead th:first-child { left: 0; z-index: 4; }
+  tr.group td { background: var(--group); font-weight: 700; font-size: 13px; letter-spacing: .2px; position: sticky; left: 0; }
+  td ul { margin: 0; padding-left: 16px; }
+  td li { margin: 2px 0; }
+  td p { margin: 4px 0 0; }
+  .note { color: var(--muted); font-size: 12px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: var(--code-bg); padding: 0 3px; border-radius: 3px; }
+
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .tag.app  { color: var(--app);  background: var(--app-bg); }
+  .tag.api  { color: var(--api);  background: var(--api-bg); }
+  .tag.gql  { color: var(--gql);  background: var(--gql-bg); }
+  .tag.mech { color: var(--mech); background: var(--mech-bg); }
+  .tag.tr   { color: var(--tr);   background: var(--tr-bg); }
+  .tag.pat  { color: var(--pat);  background: var(--pat-bg); }
+  .tag.fmt  { color: var(--fmt);  background: var(--fmt-bg); }
+
+  /* column widths for the matrix */
+  #matrix td:nth-child(2) { width: 290px; }
+  #matrix td:nth-child(3) { width: 260px; }
+  #matrix td:nth-child(4) { width: 210px; }
+  #matrix td:nth-child(5) { width: 150px; }
+  #matrix td:nth-child(6) { width: 250px; }
+  #matrix td:nth-child(7) { width: 160px; }
+  #matrix td:nth-child(8) { width: 260px; }
+
+  #definitions td:nth-child(2) { width: 190px; }
+  #definitions td:nth-child(3) { width: 460px; }
+
+  .addl { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 18px 14px; }
+  .addl ul { margin: 0; padding-left: 20px; font-size: 14px; }
+  .addl li { margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Protocol Compatibility Matrix</h1>
+  <p class="sub">Scope: Transport protocols · Application protocols · API architectural styles · Communication patterns · Data serialization formats</p>
+  <nav>
+    <a href="#distinctions">Important distinctions</a>
+    <a href="#matrix">1. Compatibility matrix</a>
+    <a href="#definitions">2. Definitions &amp; real-world use</a>
+    <a href="#additional">3. Additional info</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============================ DISTINCTIONS ============================ -->
+<section id="distinctions">
+  <h2>Important distinctions</h2>
+  <div class="box">
+    <ul>
+      <li><b>HTTPS is not a separate protocol.</b> It is HTTP inside TLS. HTTP/3 always uses TLS 1.3 (built into QUIC), so unencrypted HTTP/3 does not exist.</li>
+      <li><b>QUIC is a transport protocol that itself runs on UDP.</b> HTTP/3 = HTTP over QUIC.</li>
+      <li><b>REST and RPC are architectural styles; GraphQL is a query language &amp; specification.</b> None of the three is a protocol. All three usually run on HTTP/HTTPS.</li>
+      <li><b>gRPC's core spec is HTTP/2 only.</b> HTTP/3 is implemented only in grpc-dotnet (gRFC G2). Protobuf is the default format, not the only one (<code>+json</code> or a custom codec also work).</li>
+      <li><b>JSON-RPC defines only the message format, no transport.</b> MCP = JSON-RPC 2.0 messages over stdio or Streamable HTTP.</li>
+      <li><b>SSE, Webhook, Polling and Long polling are mechanisms, not protocols.</b> They are ways of using HTTP (long polling is also used by the Kafka protocol).</li>
+      <li><b>WebSocket starts as HTTP (the handshake) and then switches to its own framing.</b> After the handshake it is not HTTP.</li>
+      <li><b>Publish-subscribe and point-to-point queue are patterns, not protocols.</b> MQTT and the Kafka protocol implement them.</li>
+      <li><b>Kafka does not mandate Avro.</b> Record keys and values are bytes written by a configurable serializer.</li>
+      <li><b>MQTT needs an ordered, lossless connection (TCP).</b> It does not run on plain UDP.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================ 1. MATRIX ============================ -->
+<section id="matrix">
+  <h2>1. Compatibility matrix</h2>
+  <div class="legend">
+    <b>How to read:</b> “—” = does not apply. In <b>Data formats</b>, <b>bold</b> = default or most used in practice; the rest also work at that layer, with the conditions noted.
+    &nbsp;|&nbsp; <b>Category labels:</b>
+    <span class="tag app">Application protocol</span>
+    <span class="tag api">API architectural style</span>
+    <span class="tag gql">API query language &amp; specification</span>
+    <span class="tag mech">Communication mechanism</span>
+  </div>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Category</th>
+        <th>Runs over (application protocol)</th>
+        <th>Transport</th>
+        <th>API style</th>
+        <th>Communication pattern</th>
+        <th>Communication mechanism</th>
+        <th>Data formats</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <tr class="group"><td colspan="8">Application protocols</td></tr>
+
+      <!-- HTTP -->
+      <tr>
+        <th scope="row">HTTP</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>Plain HTTP with no encryption. Versions: HTTP/1.1 and HTTP/2 cleartext (<code>h2c</code>). Default port 80.</p></td>
+        <td>— <span class="note">(HTTP is itself the application protocol)</span></td>
+        <td><ul>
+          <li>TCP (HTTP/1.1, h2c)</li>
+          <li>Not QUIC: HTTP/3 is always encrypted, so it is listed under HTTPS</li>
+        </ul></td>
+        <td>— <span class="note">(carries REST, RPC, GraphQL)</span></td>
+        <td><ul>
+          <li>Request-response</li>
+          <li>Streaming: server → client and client → server (HTTP/1.1 chunked transfer, HTTP/2 streams)</li>
+          <li>Streaming: bidirectional (h2c only, not HTTP/1.1)</li>
+        </ul></td>
+        <td>Polling, Long polling, Webhook, SSE <span class="note">(all run on top of HTTP)</span></td>
+        <td><b>JSON, XML</b>, Protobuf, Avro, MessagePack, CBOR <span class="note">(body format is set by the <code>Content-Type</code> header)</span></td>
+      </tr>
+
+      <!-- HTTPS -->
+      <tr>
+        <th scope="row">HTTPS</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>HTTP inside TLS, not a separate protocol. Versions: HTTP/1.1 + TLS, HTTP/2 + TLS (<code>h2</code>), HTTP/3 (TLS 1.3 built into QUIC). Default port 443.</p></td>
+        <td>— <span class="note">(HTTP secured by TLS; TLS sits between HTTP and the transport)</span></td>
+        <td><ul>
+          <li>TCP (HTTP/1.1 and HTTP/2, with TLS)</li>
+          <li>QUIC, which runs on UDP (HTTP/3)</li>
+        </ul></td>
+        <td>— <span class="note">(carries REST, RPC, GraphQL)</span></td>
+        <td><ul>
+          <li>Request-response</li>
+          <li>Streaming: server → client and client → server (all versions)</li>
+          <li>Streaming: bidirectional (HTTP/2, HTTP/3)</li>
+        </ul></td>
+        <td>Polling, Long polling, Webhook, SSE <span class="note">(all run on top of HTTPS)</span></td>
+        <td><b>JSON, XML</b>, Protobuf, Avro, MessagePack, CBOR <span class="note">(set by <code>Content-Type</code>)</span></td>
+      </tr>
+
+      <!-- WebSocket -->
+      <tr>
+        <th scope="row">WebSocket</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>RFC 6455. A persistent, full-duplex message channel opened by an HTTP handshake. <code>ws://</code> (port 80) and <code>wss://</code> = WebSocket over TLS (port 443).</p></td>
+        <td><ul>
+          <li>HTTP/1.1 Upgrade handshake (RFC 6455)</li>
+          <li>HTTP/2 extended CONNECT (RFC 8441)</li>
+          <li>HTTP/3 extended CONNECT (RFC 9220)</li>
+        </ul>
+        <p class="note">After the handshake, data moves as WebSocket frames, not HTTP requests.</p></td>
+        <td><ul>
+          <li>TCP (RFC 6455, RFC 8441)</li>
+          <li>QUIC (RFC 9220)</li>
+        </ul></td>
+        <td>— <span class="note">(RPC can be layered on top, e.g. JSON-RPC over WebSocket)</span></td>
+        <td><ul>
+          <li>Streaming: bidirectional (either side can send at any time)</li>
+          <li>Fire-and-forget (a message has no built-in reply)</li>
+          <li>Request-response and Publish-subscribe only through a protocol on top (JSON-RPC, MQTT over WebSocket, GraphQL subscriptions)</li>
+        </ul></td>
+        <td>—</td>
+        <td>Text frames (UTF-8): <b>JSON</b>, XML<br>Binary frames: Protobuf, Avro, MessagePack, CBOR</td>
+      </tr>
+
+      <!-- gRPC -->
+      <tr>
+        <th scope="row">gRPC</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>An RPC framework, open-sourced by Google, with its own wire protocol on top of HTTP/2.</p>
+          <p><b>Framework part:</b> services are defined in <code>.proto</code> files, and code generation produces typed clients and servers.</p>
+          <p><b>Wire part:</b> each message = 1-byte compressed flag + 4-byte length + the message, sent in HTTP/2 DATA frames. The call status (<code>grpc-status</code>) is always sent in HTTP/2 trailers. <code>Content-Type: application/grpc</code> with <code>+proto</code>, <code>+json</code> or a custom suffix.</p></td>
+        <td><ul>
+          <li><b>HTTP/2</b>: the only version in the core spec (with TLS, or cleartext h2c)</li>
+          <li>HTTP/3: only in grpc-dotnet (gRFC G2, status “Implemented”)</li>
+          <li>Not HTTP/1.1. Browsers use gRPC-Web, a separate variant (see Additional info)</li>
+        </ul></td>
+        <td><ul>
+          <li>TCP (HTTP/2)</li>
+          <li>QUIC (HTTP/3, grpc-dotnet only)</li>
+        </ul></td>
+        <td>RPC</td>
+        <td><ul>
+          <li>Request-response (unary)</li>
+          <li>Streaming: server</li>
+          <li>Streaming: client</li>
+          <li>Streaming: bidirectional</li>
+        </ul></td>
+        <td>—</td>
+        <td><b>Protobuf</b> (default, <code>application/grpc+proto</code>)<br>JSON (<code>application/grpc+json</code>)<br>Avro, MessagePack, CBOR, XML: only through a custom codec (not built in)</td>
+      </tr>
+
+      <!-- SOAP -->
+      <tr>
+        <th scope="row">SOAP</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>W3C SOAP 1.1 / 1.2. Every message is an XML Envelope (an optional Header, a Body, and a Fault on error). Service contracts are described in WSDL.</p></td>
+        <td><ul>
+          <li>HTTP / HTTPS: the standard binding (POST, written against HTTP/1.1)</li>
+          <li>SMTP: the W3C SOAP 1.2 Email Binding (a W3C Note, rarely used)</li>
+        </ul></td>
+        <td>TCP</td>
+        <td>RPC (WSDL <code>style="rpc"</code>)
+          <p class="note">or document style (WSDL <code>style="document"</code>: the Body is a business document, not a procedure call; not one of the API styles in this sheet)</p></td>
+        <td><ul>
+          <li>Request-response</li>
+          <li>Fire-and-forget (WSDL one-way operations)</li>
+        </ul></td>
+        <td>—</td>
+        <td><b>XML</b> only for the message itself<br>Binary data (including Protobuf, Avro, MessagePack, CBOR bytes): Base64 inside XML, or MTOM/XOP attachments<br>JSON: never as the envelope, only as text inside an XML element</td>
+      </tr>
+
+      <!-- JSON-RPC -->
+      <tr>
+        <th scope="row">JSON-RPC 2.0</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>A stateless, lightweight RPC protocol. The spec defines only the message format. It is transport-agnostic and names no transport.</p></td>
+        <td><p class="note" style="margin-top:0">Not defined by the spec; these are used in practice:</p>
+        <ul>
+          <li>HTTP / HTTPS (POST)</li>
+          <li>WebSocket</li>
+          <li>Raw TCP socket (no HTTP)</li>
+          <li>stdio: pipes to a local process (e.g. MCP, Language Server Protocol)</li>
+        </ul></td>
+        <td><ul>
+          <li>TCP (HTTP/1.1, HTTP/2, WebSocket, raw socket)</li>
+          <li>QUIC (HTTP/3)</li>
+          <li>None for stdio / in-process</li>
+          <li>UDP: not forbidden by the spec, but it has no delivery or order guarantee, so it is rarely used</li>
+        </ul></td>
+        <td>RPC</td>
+        <td><ul>
+          <li>Request-response (a request with an <code>id</code> gets a <code>result</code> or an <code>error</code>)</li>
+          <li>Fire-and-forget (a notification is a request without an <code>id</code>; the server must not reply)</li>
+          <li>Batch: an array of requests in one message (still request-response)</li>
+        </ul></td>
+        <td>—</td>
+        <td><b>JSON</b> only (by definition)</td>
+      </tr>
+
+      <!-- MCP -->
+      <tr>
+        <th scope="row">MCP</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>Model Context Protocol: an open protocol that connects AI applications (clients) to servers exposing tools, resources and prompts. Messages are JSON-RPC 2.0, UTF-8 encoded.</p>
+          <p class="note">As of the latest spec revision (2026-07-28). For older versions, see Additional info.</p></td>
+        <td><p style="margin-top:0">JSON-RPC 2.0, carried by one of two standard transports:</p>
+        <ul>
+          <li><b>stdio</b>: the client launches the server as a subprocess; messages are newline-delimited on stdin/stdout</li>
+          <li><b>Streamable HTTP</b>: each message is an HTTP POST to a single MCP endpoint; the reply is one JSON object or an SSE stream for that request</li>
+          <li>Custom transports are allowed by the spec (“MAY”)</li>
+        </ul></td>
+        <td><ul>
+          <li>None for stdio (local process, no network)</li>
+          <li>TCP for Streamable HTTP (HTTP/1.1, HTTP/2, with or without TLS)</li>
+          <li>QUIC only if the server offers HTTP/3 (the spec does not fix an HTTP version)</li>
+        </ul></td>
+        <td>RPC (JSON-RPC 2.0)</td>
+        <td><ul>
+          <li>Request-response (client → server)</li>
+          <li>Fire-and-forget (notifications: the receiver must not respond)</li>
+          <li>Streaming: server → client (an SSE stream scoped to one request)</li>
+        </ul></td>
+        <td>SSE (inside Streamable HTTP)</td>
+        <td><b>JSON</b> only (JSON-RPC, UTF-8)</td>
+      </tr>
+
+      <!-- MQTT -->
+      <tr>
+        <th scope="row">MQTT</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>OASIS standard (v3.1.1 and v5.0). Lightweight, broker-based publish-subscribe messaging. Ports: 1883 (plain TCP) and 8883 (TLS).</p></td>
+        <td><ul>
+          <li>— natively (runs directly on TCP)</li>
+          <li>or inside WebSocket (defined in the MQTT spec; used from browsers)</li>
+        </ul></td>
+        <td><ul>
+          <li>TCP (plain or TLS)</li>
+          <li>TCP via WebSocket</li>
+          <li>Not UDP: the spec requires “ordered, lossless, bi-directional connections” (MQTT-SN is a separate protocol; see Additional info)</li>
+          <li>QUIC: not defined in the MQTT spec</li>
+        </ul></td>
+        <td>—</td>
+        <td><ul>
+          <li>Publish-subscribe (the core model, through broker topics)</li>
+          <li>Point-to-point queue (queue-like): shared subscriptions (v5), where each message goes to only one subscriber in the group</li>
+          <li>Request-response (v5): Response Topic + Correlation Data</li>
+          <li>Fire-and-forget: QoS 0 (“at most once”)</li>
+        </ul></td>
+        <td>—</td>
+        <td>The payload is opaque bytes: <b>JSON</b>, XML, Protobuf, Avro, MessagePack, CBOR
+          <p class="note">v5 adds Content Type and Payload Format Indicator properties to label the payload.</p></td>
+      </tr>
+
+      <!-- Kafka protocol -->
+      <tr>
+        <th scope="row">Kafka protocol</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>Apache Kafka's own binary protocol over TCP. Every API (Produce, Fetch, Metadata, …) is a request/response message pair. Producers, consumers and admin clients use it to talk to brokers. Port 9092 by convention.</p></td>
+        <td>— <span class="note">(its own protocol, directly on TCP)</span>
+          <p class="note">Not HTTP. HTTP access needs a separate REST proxy, which is not part of Apache Kafka.</p></td>
+        <td>TCP only (plaintext or SSL/TLS listener)</td>
+        <td>—</td>
+        <td><ul>
+          <li>Publish-subscribe: every subscribing consumer group gets every record of a topic</li>
+          <li>Point-to-point queue (queue-like): inside one group, each partition is read by exactly one consumer</li>
+          <li>Request-response: every API call at the wire level</li>
+          <li>Fire-and-forget: producer <code>acks=0</code> (no acknowledgment awaited)</li>
+        </ul></td>
+        <td>Long polling: consumers pull with Fetch requests that block until data arrives (the Kafka docs call it a “long poll”). Brokers never push.</td>
+        <td>Keys and values are bytes written by <code>key.serializer</code> / <code>value.serializer</code>: <b>Avro, Protobuf, JSON</b> (the formats schema registries support); XML, MessagePack, CBOR also work as bytes</td>
+      </tr>
+
+      <!-- SMTP -->
+      <tr>
+        <th scope="row">SMTP</th>
+        <td><span class="tag app">Application protocol</span>
+          <p>RFC 5321. A text command/reply protocol that moves email from sender to mail server and between mail servers (store-and-forward relay). Ports: 25 (server ↔ server), 587 (submission + STARTTLS), 465 (submission over implicit TLS).</p></td>
+        <td>— <span class="note">(its own protocol, directly on TCP)</span></td>
+        <td>TCP</td>
+        <td>—</td>
+        <td><ul>
+          <li>Request-response: each command gets a numeric reply (e.g. <code>MAIL FROM</code> → <code>250 OK</code>)</li>
+        </ul>
+        <p class="note">End-to-end delivery is store-and-forward through relays.</p></td>
+        <td>—</td>
+        <td>None of the six natively: SMTP carries email messages (RFC 5322 format with MIME parts)<br>JSON, XML: as a text body or an attachment<br>Protobuf, Avro, MessagePack, CBOR: as MIME attachments, usually Base64-encoded</td>
+      </tr>
+
+      <tr class="group"><td colspan="8">API architectural styles &amp; query language</td></tr>
+
+      <!-- REST -->
+      <tr>
+        <th scope="row">REST</th>
+        <td><span class="tag api">API architectural style</span>
+          <p>Defined by Roy Fielding (2000). Resources are identified by URIs and manipulated through a uniform interface. Six constraints: client-server, stateless, cacheable, uniform interface, layered system, code-on-demand (optional).</p></td>
+        <td>HTTP / HTTPS (HTTP/1.1, HTTP/2, HTTP/3)
+          <p class="note">The style itself does not require HTTP, but REST APIs use it in practice.</p></td>
+        <td><ul>
+          <li>TCP (HTTP/1.1, HTTP/2)</li>
+          <li>QUIC (HTTP/3)</li>
+        </ul></td>
+        <td>REST</td>
+        <td><ul><li>Request-response</li></ul></td>
+        <td>— <span class="note">(REST APIs are often combined with Polling for job status, or Webhooks for events)</span></td>
+        <td><b>JSON, XML</b>, Protobuf, Avro, MessagePack, CBOR <span class="note">(chosen per request with the <code>Content-Type</code> / <code>Accept</code> headers)</span></td>
+      </tr>
+
+      <!-- RPC -->
+      <tr>
+        <th scope="row">RPC</th>
+        <td><span class="tag api">API architectural style</span>
+          <p>The client calls a named remote operation as if it were a local function (e.g. <code>transferFunds()</code>), instead of acting on resources.</p></td>
+        <td><p class="note" style="margin-top:0">Depends on the implementation:</p>
+        <ul>
+          <li>gRPC → HTTP/2 (HTTP/3 in grpc-dotnet)</li>
+          <li>JSON-RPC → HTTP/HTTPS, WebSocket, raw TCP, stdio</li>
+          <li>SOAP → HTTP/HTTPS, SMTP</li>
+          <li>MCP → stdio, Streamable HTTP</li>
+        </ul></td>
+        <td><ul>
+          <li>TCP</li>
+          <li>QUIC (via HTTP/3)</li>
+          <li>None (stdio)</li>
+        </ul></td>
+        <td>RPC</td>
+        <td><ul>
+          <li>Request-response</li>
+          <li>Fire-and-forget (JSON-RPC and MCP notifications, SOAP one-way)</li>
+          <li>Streaming (gRPC: server, client, bidirectional; MCP: server → client)</li>
+        </ul></td>
+        <td>SSE (in MCP's Streamable HTTP); otherwise —</td>
+        <td><b>Protobuf</b> (gRPC), <b>JSON</b> (JSON-RPC, MCP, gRPC <code>+json</code>), <b>XML</b> (SOAP)<br>Avro, MessagePack, CBOR: through a gRPC custom codec, or format-specific RPC libraries (e.g. Avro RPC, MessagePack-RPC)</td>
+      </tr>
+
+      <!-- GraphQL -->
+      <tr>
+        <th scope="row">GraphQL</th>
+        <td><span class="tag gql">API query language &amp; specification</span>
+          <p>Not an architectural style. It defines a schema, a type system, a query language and execution rules. The client asks one endpoint for exactly the fields it needs.</p></td>
+        <td><ul>
+          <li><b>Queries &amp; mutations:</b> HTTP / HTTPS. GraphQL-over-HTTP (working draft): POST is required; GET is optional and only for queries, never mutations</li>
+          <li><b>Subscriptions:</b> the GraphQL spec defines no transport; usually WebSocket or SSE</li>
+        </ul></td>
+        <td><ul>
+          <li>TCP (HTTP/1.1, HTTP/2, WebSocket)</li>
+          <li>QUIC (HTTP/3)</li>
+        </ul></td>
+        <td>— <span class="note">(a query language &amp; spec, not a style)</span></td>
+        <td><ul>
+          <li>Request-response (query, mutation)</li>
+          <li>Streaming: server → client (subscription)</li>
+        </ul></td>
+        <td>SSE (one option for subscriptions)</td>
+        <td><b>JSON</b>: request body <code>application/json</code>, response <code>application/graphql-response+json</code> (GraphQL-over-HTTP requires JSON support)<br>The GraphQL spec does not require a format. CBOR or MessagePack can be used if they represent Map, List, String and Null (rare).<br>XML, Protobuf, Avro: no standard GraphQL mapping
+          <p class="note">The query itself is GraphQL query-language text, placed inside the JSON body.</p></td>
+      </tr>
+
+      <tr class="group"><td colspan="8">Communication mechanisms</td></tr>
+
+      <!-- SSE -->
+      <tr>
+        <th scope="row">SSE</th>
+        <td><span class="tag mech">Communication mechanism</span>
+          <p>Server-Sent Events, from the WHATWG HTML standard. The server keeps one HTTP response open and pushes events as <code>text/event-stream</code> (<code>event:</code>, <code>data:</code>, <code>id:</code> lines). The browser's <code>EventSource</code> API reconnects automatically (<code>Last-Event-ID</code>). Not a standalone protocol.</p></td>
+        <td>HTTP / HTTPS (HTTP/1.1, HTTP/2, HTTP/3)
+          <p class="note">The browser's EventSource uses GET. Non-browser clients may also receive an SSE stream as a POST response (e.g. MCP, LLM APIs).</p></td>
+        <td><ul>
+          <li>TCP (HTTP/1.1, HTTP/2)</li>
+          <li>QUIC (HTTP/3)</li>
+        </ul></td>
+        <td>—</td>
+        <td><ul>
+          <li>Streaming: server → client only (client → server needs separate HTTP requests)</li>
+        </ul></td>
+        <td>SSE</td>
+        <td>UTF-8 text only: <b>JSON</b> (inside <code>data:</code> lines), XML as text<br>Protobuf, Avro, MessagePack, CBOR: only after encoding to text (e.g. Base64)</td>
+      </tr>
+
+      <!-- Webhook -->
+      <tr>
+        <th scope="row">Webhook</th>
+        <td><span class="tag mech">Communication mechanism</span>
+          <p>An HTTP callback: whenever an event happens, the provider sends an HTTP request (usually POST) to a URL the consumer registered.</p></td>
+        <td>HTTP / HTTPS (HTTPS in practice)</td>
+        <td><ul>
+          <li>TCP (HTTP/1.1, HTTP/2)</li>
+          <li>QUIC only if both sides support HTTP/3</li>
+        </ul></td>
+        <td>—</td>
+        <td><ul>
+          <li>Request-response at the HTTP level: the receiver replies 2xx to acknowledge, and many providers retry on failure (e.g. Stripe). Used to push one-way event notifications.</li>
+        </ul></td>
+        <td>Webhook</td>
+        <td><b>JSON</b>; XML (some older providers); Protobuf, Avro, MessagePack, CBOR possible as HTTP bodies but rare</td>
+      </tr>
+
+      <!-- Polling -->
+      <tr>
+        <th scope="row">Polling</th>
+        <td><span class="tag mech">Communication mechanism</span>
+          <p>The client re-sends the same request on a fixed interval to check for new data (“short polling”).</p></td>
+        <td>Mostly HTTP / HTTPS. Works over any request-response protocol (e.g. gRPC unary, JSON-RPC).</td>
+        <td><ul>
+          <li>TCP</li>
+          <li>QUIC (HTTP/3)</li>
+        </ul></td>
+        <td>— <span class="note">(used with REST, RPC or GraphQL APIs)</span></td>
+        <td><ul><li>Request-response, repeated</li></ul></td>
+        <td>Polling</td>
+        <td>Same as the API being polled: JSON, XML, Protobuf, Avro, MessagePack, CBOR</td>
+      </tr>
+
+      <!-- Long polling -->
+      <tr>
+        <th scope="row">Long polling</th>
+        <td><span class="tag mech">Communication mechanism</span>
+          <p>The client sends a request, and the server holds it open until data is ready or a timeout passes, then replies. The client immediately sends the next request.</p></td>
+        <td><ul>
+          <li>HTTP / HTTPS</li>
+          <li>Kafka protocol (consumer Fetch requests)</li>
+        </ul></td>
+        <td><ul>
+          <li>TCP</li>
+          <li>QUIC (HTTP/3)</li>
+        </ul></td>
+        <td>—</td>
+        <td><ul><li>Request-response (delayed reply), repeated</li></ul></td>
+        <td>Long polling</td>
+        <td>Same as the API: JSON, XML, Protobuf, Avro, MessagePack, CBOR. With Kafka: record bytes in whatever format the serializer wrote.</td>
+      </tr>
+
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============================ 2. DEFINITIONS ============================ -->
+<section id="definitions">
+  <h2>2. Definitions &amp; real-world use</h2>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Category</th>
+        <th>One-line definition</th>
+        <th>Where it is used (real world)</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <tr class="group"><td colspan="4">Transport protocols</td></tr>
+      <tr>
+        <th scope="row">TCP</th>
+        <td><span class="tag tr">Transport protocol</span></td>
+        <td>Connection-oriented transport that delivers a reliable, ordered byte stream (handshake, retransmission, flow and congestion control).</td>
+        <td>Web browsing over HTTP/1.1 and HTTP/2, email (SMTP), database connections (PostgreSQL, MySQL), Kafka, MQTT, SSH</td>
+      </tr>
+      <tr>
+        <th scope="row">UDP</th>
+        <td><span class="tag tr">Transport protocol</span></td>
+        <td>Connectionless transport that sends independent datagrams with no delivery, order or duplicate guarantees, and minimal overhead.</td>
+        <td>Voice and video calls (Zoom, WhatsApp calls), DNS lookups, online multiplayer games, and as the base for QUIC / HTTP/3</td>
+      </tr>
+      <tr>
+        <th scope="row">QUIC</th>
+        <td><span class="tag tr">Transport protocol</span></td>
+        <td>Transport that runs on UDP and provides reliable, multiplexed streams with TLS 1.3 built in. Loss on one stream doesn't block the others, and connections can migrate (e.g. Wi-Fi → mobile data).</td>
+        <td>HTTP/3: Google services (Search, YouTube) in Chrome, Meta apps (Facebook, Instagram), sites served through CDNs such as Cloudflare</td>
+      </tr>
+
+      <tr class="group"><td colspan="4">Application protocols</td></tr>
+      <tr>
+        <th scope="row">HTTP</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Stateless request-response protocol for transferring resources using methods (GET, POST, …), status codes and headers. Sent unencrypted.</td>
+        <td>Internal service traffic after TLS is terminated at a load balancer, local development servers (<code>localhost</code>), health-check endpoints</td>
+      </tr>
+      <tr>
+        <th scope="row">HTTPS</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>HTTP inside TLS: encrypted, with the server authenticated by a certificate. HTTP/3 is always HTTPS.</td>
+        <td>Every public website, banking and payment APIs, mobile app backends, public REST APIs (GitHub, Stripe)</td>
+      </tr>
+      <tr>
+        <th scope="row">WebSocket</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Persistent, full-duplex message channel between client and server, opened with an HTTP handshake.</td>
+        <td>Chat apps (Slack), live price tickers and trading dashboards, multiplayer browser games, collaborative editors</td>
+      </tr>
+      <tr>
+        <th scope="row">gRPC</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Open-source RPC framework from Google: define services in <code>.proto</code>, generate typed clients and servers, and call them over HTTP/2 with Protobuf.</td>
+        <td>Microservice-to-microservice calls, Kubernetes CRI (kubelet ↔ container runtime), the etcd v3 API, Envoy xDS configuration</td>
+      </tr>
+      <tr>
+        <th scope="row">SOAP</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>XML-based messaging protocol. Every message is an Envelope (Header, Body, Fault), and contracts are described in WSDL.</td>
+        <td>Older banking, insurance and government integrations, the Salesforce SOAP API, enterprise service buses</td>
+      </tr>
+      <tr>
+        <th scope="row">JSON-RPC 2.0</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Stateless, lightweight RPC protocol. A request is <code>{"jsonrpc":"2.0", "method", "params", "id"}</code>, a response carries <code>result</code> or <code>error</code>, and a notification has no <code>id</code>.</td>
+        <td>The Ethereum node API, Language Server Protocol (VS Code ↔ language servers), MCP</td>
+      </tr>
+      <tr>
+        <th scope="row">MCP</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Open protocol, based on JSON-RPC 2.0, that connects AI applications to external tools and data through servers exposing tools, resources and prompts.</td>
+        <td>Claude Desktop / Claude Code, VS Code, Cursor connecting to MCP servers (e.g. GitHub, filesystem, databases)</td>
+      </tr>
+      <tr>
+        <th scope="row">MQTT</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Lightweight, broker-based publish-subscribe protocol with small headers and QoS levels 0/1/2, built for small devices and unreliable networks.</td>
+        <td>IoT sensor telemetry, smart homes (Home Assistant), AWS IoT Core, Azure IoT Hub</td>
+      </tr>
+      <tr>
+        <th scope="row">Kafka protocol</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Apache Kafka's binary request/response protocol over TCP, used by producers, consumers and admin clients to talk to brokers.</td>
+        <td>Event streaming, payment and transaction event pipelines, log aggregation, change data capture (Debezium). Also spoken by Kafka-compatible services (Amazon MSK, Azure Event Hubs' Kafka endpoint, Redpanda).</td>
+      </tr>
+      <tr>
+        <th scope="row">SMTP</th>
+        <td><span class="tag app">Application protocol</span></td>
+        <td>Text command/reply protocol that transfers email from the sender to mail servers and between servers (store-and-forward).</td>
+        <td>Apps sending transactional email (OTPs, statements) through Amazon SES or SendGrid SMTP, mail servers (Postfix), Gmail relaying mail to other domains</td>
+      </tr>
+
+      <tr class="group"><td colspan="4">API architectural styles &amp; query language</td></tr>
+      <tr>
+        <th scope="row">REST</th>
+        <td><span class="tag api">API architectural style</span></td>
+        <td>Resource-oriented style: resources are addressed by URI and manipulated with standard methods (GET/POST/PUT/DELETE), with stateless requests and cacheable representations.</td>
+        <td>GitHub REST API, Stripe API, most public web and mobile backends</td>
+      </tr>
+      <tr>
+        <th scope="row">RPC</th>
+        <td><span class="tag api">API architectural style</span></td>
+        <td>Operation-oriented style: the client invokes named remote procedures as if they were local function calls.</td>
+        <td>gRPC, JSON-RPC, SOAP (rpc style), MCP, Java RMI</td>
+      </tr>
+      <tr>
+        <th scope="row">GraphQL</th>
+        <td><span class="tag gql">API query language &amp; specification</span></td>
+        <td>The client sends a query naming exactly the fields it needs to a single endpoint. The server checks it against a typed schema and executes resolvers.</td>
+        <td>GitHub GraphQL API, Shopify Admin and Storefront APIs. Created at Facebook (2012), open-sourced in 2015.</td>
+      </tr>
+
+      <tr class="group"><td colspan="4">Communication patterns</td></tr>
+      <tr>
+        <th scope="row">Request-response</th>
+        <td><span class="tag pat">Communication pattern</span></td>
+        <td>The requester sends a message and waits for a matching reply.</td>
+        <td>REST calls, gRPC unary calls, SMTP commands, Kafka wire APIs</td>
+      </tr>
+      <tr>
+        <th scope="row">Fire-and-forget</th>
+        <td><span class="tag pat">Communication pattern</span></td>
+        <td>One-way: the sender sends a message and expects no reply.</td>
+        <td>JSON-RPC / MCP notifications, MQTT QoS 0, Kafka producer with <code>acks=0</code>, StatsD metrics over UDP, SOAP one-way operations</td>
+      </tr>
+      <tr>
+        <th scope="row">Streaming</th>
+        <td><span class="tag pat">Communication pattern</span></td>
+        <td>A sequence of messages flows over one open call instead of one complete response. Three kinds: server → client, client → server, or bidirectional.</td>
+        <td>LLM token streaming over SSE (Claude, ChatGPT), gRPC streams, live price feeds over WebSocket</td>
+      </tr>
+      <tr>
+        <th scope="row">Publish-subscribe</th>
+        <td><span class="tag pat">Communication pattern</span></td>
+        <td>Publishers send to a topic, and every subscriber of that topic gets a copy. Publishers and subscribers don't know each other.</td>
+        <td>MQTT topics, Kafka topics read by several consumer groups, Google Cloud Pub/Sub, Redis Pub/Sub</td>
+      </tr>
+      <tr>
+        <th scope="row">Point-to-point queue</th>
+        <td><span class="tag pat">Communication pattern</span></td>
+        <td>Each message is delivered to exactly one of several competing consumers (work sharing).</td>
+        <td>Kafka consumer groups (one consumer per partition), MQTT v5 shared subscriptions, RabbitMQ queues, Amazon SQS</td>
+      </tr>
+
+      <tr class="group"><td colspan="4">Communication mechanisms</td></tr>
+      <tr>
+        <th scope="row">SSE</th>
+        <td><span class="tag mech">Communication mechanism</span></td>
+        <td>An HTTP response kept open while the server pushes text events in <code>text/event-stream</code> format. The browser's EventSource reconnects automatically.</td>
+        <td>Streaming AI chat responses (Claude and ChatGPT APIs), live notifications and news feeds, MCP Streamable HTTP</td>
+      </tr>
+      <tr>
+        <th scope="row">Webhook</th>
+        <td><span class="tag mech">Communication mechanism</span></td>
+        <td>The provider calls the consumer's registered HTTP endpoint when an event happens.</td>
+        <td>Payment events from Stripe and Razorpay, GitHub push and pull-request events</td>
+      </tr>
+      <tr>
+        <th scope="row">Polling</th>
+        <td><span class="tag mech">Communication mechanism</span></td>
+        <td>The client asks for updates on a fixed interval, whether or not anything changed.</td>
+        <td>Checking async job or payment status (e.g. <code>GET /payments/{id}</code> until it settles), CI status dashboards</td>
+      </tr>
+      <tr>
+        <th scope="row">Long polling</th>
+        <td><span class="tag mech">Communication mechanism</span></td>
+        <td>The server holds the request open until there is data or a timeout passes, and the client re-requests immediately.</td>
+        <td>Kafka consumer Fetch requests, Telegram Bot API <code>getUpdates</code>, Amazon SQS <code>ReceiveMessage</code> with <code>WaitTimeSeconds</code></td>
+      </tr>
+
+      <tr class="group"><td colspan="4">Data serialization formats</td></tr>
+      <tr>
+        <th scope="row">JSON</th>
+        <td><span class="tag fmt">Data format</span></td>
+        <td>Human-readable, schema-less text format of objects, arrays, strings, numbers, booleans and null (RFC 8259).</td>
+        <td>REST and GraphQL APIs, JSON-RPC / MCP, webhooks, config files (<code>package.json</code>)</td>
+      </tr>
+      <tr>
+        <th scope="row">XML</th>
+        <td><span class="tag fmt">Data format</span></td>
+        <td>Text markup format of nested tags and attributes, with schemas defined in XSD.</td>
+        <td>SOAP, ISO 20022 payment messages (pain.001, pacs.008), Maven <code>pom.xml</code>, RSS/Atom feeds</td>
+      </tr>
+      <tr>
+        <th scope="row">Protobuf</th>
+        <td><span class="tag fmt">Data format</span></td>
+        <td>Google's compact binary, schema-based format. A <code>.proto</code> schema drives code generation, and numbered fields keep the encoding small and backward/forward compatible.</td>
+        <td>gRPC, the Kubernetes API (protobuf encoding), Google internal services</td>
+      </tr>
+      <tr>
+        <th scope="row">Avro</th>
+        <td><span class="tag fmt">Data format</span></td>
+        <td>Apache binary format with the schema defined in JSON. Data is written without field names, so readers need the writer's schema. Has strong schema-evolution rules.</td>
+        <td>Kafka events with a schema registry, Hadoop / Spark data files</td>
+      </tr>
+      <tr>
+        <th scope="row">MessagePack</th>
+        <td><span class="tag fmt">Data format</span></td>
+        <td>Schema-less binary format with a JSON-like data model (plus binary and extension types). Smaller and faster to parse than JSON.</td>
+        <td>Fluentd's forward protocol, the ASP.NET Core SignalR MessagePack hub protocol</td>
+      </tr>
+      <tr>
+        <th scope="row">CBOR</th>
+        <td><span class="tag fmt">Data format</span></td>
+        <td>Binary format (RFC 8949) with a JSON-compatible data model plus binary data and tags, designed for very small code size on constrained devices.</td>
+        <td>WebAuthn / passkeys (authenticator data), CoAP IoT payloads, COSE signed and encrypted objects</td>
+      </tr>
+
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============================ 3. ADDITIONAL INFO ============================ -->
+<section id="additional">
+  <h2>3. Additional info (rarely used / version details)</h2>
+  <div class="addl">
+    <h3>AMQP: two different protocols with the same name</h3>
+    <ul>
+      <li><b>AMQP 0-9-1:</b> a broker model with exchanges, queues and bindings (RabbitMQ's original protocol). Patterns: point-to-point queue, and publish-subscribe through fanout/topic exchanges.</li>
+      <li><b>AMQP 1.0:</b> an OASIS standard (2012), also ISO/IEC 19464. Defines message transfer between nodes over links and has <i>no</i> exchange/queue model.</li>
+      <li>The two have incompatible wire formats. Both run on TCP (port 5672, or 5671 with TLS). The payload is opaque bytes, so any of the six formats works.</li>
+    </ul>
+
+    <h3>gRPC-Web (gRPC for browsers)</h3>
+    <ul>
+      <li>gRPC-Web clients reach gRPC services through a special proxy. The default is Envoy; the gRPC-Web Go proxy, APISIX and Nginx are other options.</li>
+      <li>It supports unary calls and server streaming (server streaming only in <code>grpcwebtext</code> mode). Client streaming and bidirectional streaming are not supported.</li>
+      <li>Content types: <code>application/grpc-web+proto</code> and <code>application/grpc-web-text</code>.</li>
+    </ul>
+
+    <h3>MCP transport history</h3>
+    <ul>
+      <li><b>2024-11-05:</b> the original remote transport was HTTP+SSE.</li>
+      <li><b>2025-03-26:</b> Streamable HTTP was introduced as its replacement, and HTTP+SSE has been deprecated since.</li>
+      <li><b>2025-03-26 to 2025-11-25:</b> servers could send JSON-RPC requests to clients (e.g. sampling) on SSE streams.</li>
+      <li><b>2026-07-28 (latest):</b> the GET stream endpoint was removed and servers no longer initiate JSON-RPC requests. Elicitation now travels as input requests inside results, and sampling and root lists are deprecated.</li>
+    </ul>
+
+    <h3>Smaller notes</h3>
+    <ul>
+      <li><b>HTTP/2 cleartext (h2c):</b> exists, but browsers use HTTP/2 only over TLS. h2c shows up in internal service-to-service traffic (e.g. gRPC without TLS).</li>
+      <li><b>WebSocket over HTTP/3 (RFC 9220)</b> is newer. Most deployments use RFC 6455 over TCP.</li>
+      <li><b>SOAP over JMS:</b> a W3C Recommendation (2012) binds SOAP to the Java Message Service. JMS is a Java API, not a wire protocol; the actual broker protocol underneath varies.</li>
+      <li><b>MQTT-SN</b> (MQTT for Sensor Networks) is a separate variant designed for non-TCP networks such as UDP. It is not the same protocol as MQTT.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
